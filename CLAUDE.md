@@ -1,0 +1,79 @@
+# hearthlog
+
+CLI tool for parsing, transforming, and analyzing Hearthstone game logs.
+
+## Tech Stack
+
+- **Runtime**: Bun
+- **Language**: TypeScript (strict mode)
+- **CLI**: Commander.js with @commander-js/extra-typings
+- **Validation**: Zod v4
+- **Linting**: ESLint 9 (flat config) + typescript-eslint + boundaries plugin
+- **Formatting**: Prettier (no semicolons) + @trivago import sorting
+
+## Dev Commands
+
+```bash
+bun test              # Run tests with coverage
+bun run typecheck     # TypeScript type checking
+bun run lint          # ESLint
+bun run format:check  # Prettier check
+bun run format        # Prettier write
+bun run build         # Compile to build/hearthlog
+```
+
+## Project Structure
+
+```
+src/
+  cli.ts                          # Entry point
+  types.ts                        # SessionInfo, GameInfo, GameResult, OutputFormat
+  errors.ts                       # AppError hierarchy
+  output.ts                       # Output format helpers
+  config.ts                       # ~/.hearthlog/config.json management
+  commands/
+    hearthlog.ts                  # Root command (global opts: --format, --logs-dir, --player)
+    init/command.ts               # Create config file
+    sessions/command.ts           # List sessions
+    tail/command.ts               # Stub (Phase 4)
+    transform/command.ts          # Stub (Phase 2)
+    assess/command.ts             # Stub (Phase 3)
+  sessions/
+    discovery.ts                  # Session directory scanning
+    parser.ts                     # Power.log game boundary extraction
+```
+
+## CLI Commands
+
+```bash
+hearthlog init --battletag <tag> [--logs-dir <path>]
+hearthlog sessions [--format json]
+hearthlog tail          # not yet implemented
+hearthlog transform     # not yet implemented
+hearthlog assess        # not yet implemented
+```
+
+## Architecture
+
+- **Config**: Global at `~/.hearthlog/config.json` (not per-project — Hearthstone is system-wide)
+- **Path aliases**: `@/*` -> `src/*`, `@commands/*` -> `src/commands/*`
+- **Boundary rules**: Commands cannot import from other commands
+
+## Power.log Parsing
+
+Only parse lines from `GameState.DebugPrintPower()` and `GameState.DebugPrintGame()`. Ignore `PowerTaskList.DebugPrintPower()` for game counting (only used for resolving UNKNOWN HUMAN PLAYER names).
+
+Game boundaries are delimited by `CREATE_GAME` events. Player names come from `DebugPrintGame() - PlayerID=N, PlayerName=<tag>`. Results from `TAG_CHANGE Entity=<tag> tag=PLAYSTATE value=WON|LOST|CONCEDED`.
+
+Log lines may have trailing whitespace — all regexes use `\s*$` anchors.
+
+UNKNOWN HUMAN PLAYER resolution uses battletags found in PowerTaskList TAG_CHANGE entities and GameState PLAYSTATE WON/LOST/CONCEDED entities.
+
+## Conventions
+
+- No semicolons (Prettier config)
+- Type imports: `import type { Foo } from "bar"`
+- Co-located tests: `foo.ts` -> `foo.test.ts`
+- 90% coverage threshold
+- Tests use inline fixtures (no fixture files)
+- All config/discovery functions accept optional injection params for testing
