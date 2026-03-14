@@ -1,0 +1,8 @@
+[test]
+coverage = true
+coverageThreshold = 0.9
+coveragePathIgnorePatterns = [
+  "src/commands/tail/command.ts",
+  "src/commands/transform/command.ts",
+  "src/commands/assess/command.ts",
+]

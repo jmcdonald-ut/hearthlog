@@ -1,0 +1,7 @@
+{
+  "plugins": ["@trivago/prettier-plugin-sort-imports"],
+  "semi": false,
+  "importOrder": ["^((@(commands)\/)|(@\/))(.*)$"],
+  "importOrderSeparation": true,
+  "importOrderSortSpecifiers": true
+}
