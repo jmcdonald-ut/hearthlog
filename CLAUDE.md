@@ -10,6 +10,7 @@ CLI tool for parsing, transforming, and analyzing Hearthstone game logs.
 - **Validation**: Zod v4
 - **Linting**: ESLint 9 (flat config) + typescript-eslint + boundaries plugin
 - **Formatting**: Prettier (no semicolons) + @trivago import sorting
+- **AI Agent**: Mastra (`@mastra/core`) for game assessment
 
 ## Dev Commands
 
@@ -37,17 +38,24 @@ src/
     sessions/command.ts           # List sessions
     tail/command.ts               # Stub (Phase 4)
     transform/command.ts          # Transform logs to text/JSON (--session, --game, --all)
-    assess/command.ts             # Stub (Phase 3)
+    assess/command.ts             # AI-powered game analysis (--session, --game)
   parser/
     types.ts                      # Internal types (LogLine, BlockNode, ParsedEntityRef)
     tokenizer.ts                  # Line filtering + parsing + entity ref parsing
     block-parser.ts               # Block tree construction (BLOCK_START/END nesting)
     entity-tracker.ts             # Mutable entity state machine
     event-extractor.ts            # Block tree + entity state → GameEvent[]
+    event-processor.ts            # Streaming event processor with turn snapshots
     game-parser.ts                # Orchestrator: split games, run pipeline
+    options-parser.ts             # DebugPrintOptions parsing (available actions per turn)
   formatter/
     text.ts                       # Game -> human-readable text
-    json.ts                       # Game -> clean JSON (strips entities/localPlayer)
+    json.ts                       # Game -> clean JSON (strips entities/localPlayer/turnOptions)
+  assess/
+    types.ts                      # Assessment Zod schemas (GameAssessment, TurnAssessment)
+    game-data.ts                  # Pure functions: Game → tool-friendly data for agent
+    agent.ts                      # Mastra agent + tool definitions + assessGame()
+    format.ts                     # Text + JSON assessment formatters
   sessions/
     discovery.ts                  # Session directory scanning + loadSessionGames()
     parser.ts                     # Power.log game boundary extraction (lightweight)
@@ -60,7 +68,7 @@ hearthlog init --battletag <tag> [--logs-dir <path>]
 hearthlog sessions [--format json]
 hearthlog transform [--session <name>] [--game <n>] [--all] [--format json]
 hearthlog tail          # not yet implemented
-hearthlog assess        # not yet implemented
+hearthlog assess [--session <name>] [--game <n>] [--format json]
 ```
 
 ## Architecture
@@ -68,6 +76,8 @@ hearthlog assess        # not yet implemented
 - **Config**: Global at `~/.hearthlog/config.json` (not per-project — Hearthstone is system-wide)
 - **Path aliases**: `@/*` -> `src/*`, `@commands/*` -> `src/commands/*`
 - **Boundary rules**: Commands cannot import from other commands
+- **AI Agent**: Mastra framework (`@mastra/core`) for `assess` command. Agent uses tools to query structured game data.
+- **API Key**: `ANTHROPIC_API_KEY` env var or `anthropicApiKey` in `~/.hearthlog/config.json`
 
 ## Power.log Parsing
 

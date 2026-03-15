@@ -10,6 +10,7 @@ const DEFAULT_LOGS_DIR = "/Applications/Hearthstone/Logs/"
 const configSchema = z.object({
   battletag: z.string().default(""),
   logsDir: z.string().min(1),
+  anthropicApiKey: z.string().optional(),
 })
 
 export type Config = z.infer<typeof configSchema>
@@ -38,6 +39,12 @@ export function loadConfig(configDir?: string): Config {
     throw new ConfigError(`Invalid config: ${result.error.message}`)
   }
   return result.data
+}
+
+export function resolveApiKey(configDir?: string): string | undefined {
+  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY
+  if (configExists(configDir)) return loadConfig(configDir).anthropicApiKey
+  return undefined
 }
 
 export function createConfig(

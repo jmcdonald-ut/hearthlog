@@ -32,6 +32,7 @@ export default defineConfig([
         { type: "sessions", pattern: "src/sessions", mode: "folder" },
         { type: "formatter", pattern: "src/formatter", mode: "folder" },
         { type: "tail", pattern: "src/tail", mode: "folder" },
+        { type: "assess", pattern: "src/assess", mode: "folder" },
         { type: "shared", pattern: "src/*", mode: "file" },
       ],
     },

@@ -171,11 +171,34 @@ export type GameEvent =
   | EntityDiedEvent
   | GameEndEvent
 
+export interface BoardSnapshot {
+  entities: Record<number, EntityState>
+}
+
+export interface OptionTarget {
+  entity: EntityRef
+  error: string
+}
+
+export interface GameOption {
+  index: number
+  type: "END_TURN" | "POWER"
+  mainEntity: EntityRef | null
+  error: string
+  targets: OptionTarget[]
+}
+
+export interface TurnOptions {
+  id: number
+  options: GameOption[]
+}
+
 export interface Turn {
   turnNumber: number
   activePlayer: EntityRef
   mana: number
   events: GameEvent[]
+  boardState?: BoardSnapshot
 }
 
 export interface Game {
@@ -187,4 +210,5 @@ export interface Game {
   events: GameEvent[]
   result: GameResult | null
   entities: Record<number, EntityState>
+  turnOptions?: Record<number, TurnOptions>
 }

@@ -8,6 +8,8 @@ export type ErrorCode =
   | "SESSION_NOT_FOUND"
   | "GAME_NOT_FOUND"
   | "NO_GAMES_FOUND"
+  | "API_KEY_MISSING"
+  | "ASSESSMENT_FAILED"
 
 export abstract class AppError extends Error {
   abstract readonly code: ErrorCode
@@ -96,6 +98,27 @@ export class NoGamesFoundError extends AppError {
       "No games found in selected sessions.",
       "Make sure the sessions contain Power.log files with game data.",
     )
+  }
+}
+
+export class ApiKeyMissingError extends AppError {
+  readonly code = "API_KEY_MISSING" as const
+  readonly exitCode = 3
+
+  constructor() {
+    super(
+      "Anthropic API key is required for game assessment",
+      "Set ANTHROPIC_API_KEY env var or add anthropicApiKey to ~/.hearthlog/config.json",
+    )
+  }
+}
+
+export class AssessmentFailedError extends AppError {
+  readonly code = "ASSESSMENT_FAILED" as const
+  readonly exitCode = 5
+
+  constructor(message: string) {
+    super(`Assessment failed: ${message}`)
   }
 }
 

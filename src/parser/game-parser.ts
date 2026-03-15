@@ -2,9 +2,17 @@ import { parseBlocks } from "./block-parser"
 import { EntityTracker } from "./entity-tracker"
 import type { GameMetadata } from "./event-extractor"
 import { extractEvents } from "./event-processor"
+import { parseGameOptions } from "./options-parser"
 import { tokenizeLines } from "./tokenizer"
 
-import type { Game, GameEvent, GameResult, Turn } from "@/types"
+import type {
+  BoardSnapshot,
+  Game,
+  GameEvent,
+  GameResult,
+  Turn,
+  TurnOptions,
+} from "@/types"
 
 const CREATE_GAME_RE =
   /^D \d{2}:\d{2}:\d{2}\.\d+ GameState\.DebugPrintPower\(\) -\s+CREATE_GAME\s*$/
@@ -92,10 +100,28 @@ function parseGame(lines: string[]): Game {
   }
 
   // Extract events
-  const events = extractEvents(parseResult, tracker, metadata)
+  const { events, processor } = extractEvents(parseResult, tracker, metadata)
 
-  // Build turns from events
-  const turns = buildTurns(events)
+  // Parse options from raw lines (DebugPrintOptions is not in tokenized output)
+  const optionsBlocks = parseGameOptions(lines)
+
+  // Build turns from events with snapshots
+  const turns = buildTurns(events, processor.turnSnapshots)
+
+  // Correlate options blocks with turns by sequential position
+  let turnOptionsMap: Record<number, TurnOptions> | undefined
+  if (optionsBlocks.length > 0) {
+    turnOptionsMap = {}
+    // Options blocks appear in turn order — match them to turns
+    const playerTurnNumbers = turns.map((t) => t.turnNumber)
+    for (
+      let i = 0;
+      i < optionsBlocks.length && i < playerTurnNumbers.length;
+      i++
+    ) {
+      turnOptionsMap[playerTurnNumbers[i]] = optionsBlocks[i]
+    }
+  }
 
   // Build result
   const gameEndEvent = events.find((e) => e.type === "game_end")
@@ -147,6 +173,7 @@ function parseGame(lines: string[]): Game {
     events,
     result,
     entities: tracker.snapshotAll(),
+    ...(turnOptionsMap ? { turnOptions: turnOptionsMap } : {}),
   }
 }
 
@@ -220,17 +247,22 @@ function resolveUnknownPlayer(
   return "UNKNOWN HUMAN PLAYER"
 }
 
-function buildTurns(events: GameEvent[]): Turn[] {
+function buildTurns(
+  events: GameEvent[],
+  snapshots: Map<number, BoardSnapshot>,
+): Turn[] {
   const turns: Turn[] = []
   let currentTurn: Turn | null = null
 
   for (const event of events) {
     if (event.type === "turn_start") {
+      const boardState = snapshots.get(event.turnNumber)
       currentTurn = {
         turnNumber: event.turnNumber,
         activePlayer: event.activePlayer,
         mana: event.mana,
         events: [event],
+        ...(boardState ? { boardState } : {}),
       }
       turns.push(currentTurn)
     } else if (currentTurn) {

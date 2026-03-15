@@ -192,6 +192,65 @@ describe("EventProcessor", () => {
     expect(snapshot.zone).toBe("HAND")
   })
 
+  it("tracks TURN tag changes inside blocks", () => {
+    const tracker = makeTracker()
+    const proc = new EventProcessor(tracker, metadata)
+
+    // TURN change inside a TRIGGER block (common in real logs)
+    proc.processChild({
+      kind: "block",
+      block: {
+        blockType: "TRIGGER",
+        entity: { kind: "name", name: "GameEntity" },
+        target: null,
+        triggerKeyword: "TAG_NOT_SET",
+        timestamp: "14:28:12",
+        children: [
+          {
+            kind: "tag_change",
+            entity: { kind: "name", name: "GameEntity" },
+            tag: "TURN",
+            value: "7",
+            timestamp: "14:28:12",
+          },
+        ],
+      },
+    })
+
+    expect(proc.turn).toBe(7)
+  })
+
+  it("detects game_end from PLAYSTATE inside blocks", () => {
+    const tracker = makeTracker()
+    const proc = new EventProcessor(tracker, metadata)
+
+    const events = proc.processChild({
+      kind: "block",
+      block: {
+        blockType: "TRIGGER",
+        entity: { kind: "name", name: "GameEntity" },
+        target: null,
+        triggerKeyword: "TAG_NOT_SET",
+        timestamp: "14:36:10",
+        children: [
+          {
+            kind: "tag_change",
+            entity: { kind: "name", name: "Alice#1234" },
+            tag: "PLAYSTATE",
+            value: "WON",
+            timestamp: "14:36:10",
+          },
+        ],
+      },
+    })
+
+    expect(events).toHaveLength(1)
+    expect(events[0].type).toBe("game_end")
+    if (events[0].type === "game_end") {
+      expect(events[0].winner.name).toBe("Alice#1234")
+    }
+  })
+
   it("reset clears state", () => {
     const tracker = makeTracker()
     const proc = new EventProcessor(tracker, metadata)
@@ -244,7 +303,7 @@ describe("extractEvents (via EventProcessor)", () => {
       },
     ]
 
-    const events = extractEvents({ rootChildren }, tracker, metadata)
+    const { events } = extractEvents({ rootChildren }, tracker, metadata)
     expect(events.some((e) => e.type === "game_start")).toBe(true)
     expect(events.some((e) => e.type === "turn_start")).toBe(true)
   })
