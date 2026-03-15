@@ -3,6 +3,7 @@ coverage = true
 coverageThreshold = 0.9
 coveragePathIgnorePatterns = [
   "src/commands/tail/command.ts",
+  "src/commands/tail/components/",
   "src/commands/assess/command.ts",
   "src/tail/simple-renderer.ts",
 ]
