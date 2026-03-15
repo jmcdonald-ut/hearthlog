@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test"
 
 import {
+  ApiKeyMissingError,
   AppError,
+  AssessmentFailedError,
   ConfigError,
   GameNotFoundError,
   LogsNotFoundError,
@@ -85,6 +87,25 @@ describe("NoGamesFoundError", () => {
     expect(err.exitCode).toBe(4)
     expect(err.message).toContain("No games found")
     expect(err.hint).toContain("Power.log")
+  })
+})
+
+describe("ApiKeyMissingError", () => {
+  it("has correct code, exit code, and hint", () => {
+    const err = new ApiKeyMissingError()
+    expect(err.code).toBe("API_KEY_MISSING")
+    expect(err.exitCode).toBe(3)
+    expect(err.message).toContain("Anthropic API key")
+    expect(err.hint).toContain("ANTHROPIC_API_KEY")
+  })
+})
+
+describe("AssessmentFailedError", () => {
+  it("has correct code and exit code", () => {
+    const err = new AssessmentFailedError("timeout")
+    expect(err.code).toBe("ASSESSMENT_FAILED")
+    expect(err.exitCode).toBe(5)
+    expect(err.message).toContain("Assessment failed: timeout")
   })
 })
 

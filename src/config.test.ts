@@ -3,7 +3,13 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-import { configExists, createConfig, getConfigDir, loadConfig } from "@/config"
+import {
+  configExists,
+  createConfig,
+  getConfigDir,
+  loadConfig,
+  resolveApiKey,
+} from "@/config"
 
 function makeTmpDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "hearthlog-test-"))
@@ -112,5 +118,38 @@ describe("loadConfig", () => {
     const config = loadConfig(tmpDir)
     expect(config.battletag).toBe("")
     expect(config.logsDir).toBe("/some/path/")
+  })
+})
+
+describe("resolveApiKey", () => {
+  const origKey = process.env.ANTHROPIC_API_KEY
+
+  afterEach(() => {
+    if (origKey !== undefined) {
+      process.env.ANTHROPIC_API_KEY = origKey
+    } else {
+      delete process.env.ANTHROPIC_API_KEY
+    }
+  })
+
+  it("returns env var when set", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-test-env"
+    expect(resolveApiKey()).toBe("sk-test-env")
+  })
+
+  it("returns config value when env var is unset", () => {
+    delete process.env.ANTHROPIC_API_KEY
+    const tmpDir = createTmpDir()
+    fs.writeFileSync(
+      path.join(tmpDir, "config.json"),
+      JSON.stringify({ logsDir: "/logs/", anthropicApiKey: "sk-test-config" }),
+    )
+    expect(resolveApiKey(tmpDir)).toBe("sk-test-config")
+  })
+
+  it("returns undefined when neither env var nor config exists", () => {
+    delete process.env.ANTHROPIC_API_KEY
+    const tmpDir = createTmpDir()
+    expect(resolveApiKey(tmpDir)).toBeUndefined()
   })
 })
