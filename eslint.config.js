@@ -28,6 +28,7 @@ export default defineConfig([
       },
       "boundaries/elements": [
         { type: "command", pattern: "src/commands/*", mode: "folder" },
+        { type: "parser", pattern: "src/parser", mode: "folder" },
         { type: "sessions", pattern: "src/sessions", mode: "folder" },
         { type: "shared", pattern: "src/*", mode: "file" },
       ],
