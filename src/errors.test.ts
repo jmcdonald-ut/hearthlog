@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test"
 import {
   AppError,
   ConfigError,
+  GameNotFoundError,
   LogsNotFoundError,
+  NoGamesFoundError,
   NotInitializedError,
+  SessionNotFoundError,
   ValidationError,
   handleError,
 } from "@/errors"
@@ -46,6 +49,42 @@ describe("ValidationError", () => {
     expect(err.code).toBe("VALIDATION_ERROR")
     expect(err.exitCode).toBe(2)
     expect(err.message).toBe("invalid input")
+  })
+})
+
+describe("SessionNotFoundError", () => {
+  it("has correct code, exit code, and hint", () => {
+    const err = new SessionNotFoundError("Hearthstone_2026_03_14")
+    expect(err.code).toBe("SESSION_NOT_FOUND")
+    expect(err.exitCode).toBe(4)
+    expect(err.message).toContain("Hearthstone_2026_03_14")
+    expect(err.hint).toContain("hearthlog sessions")
+  })
+})
+
+describe("GameNotFoundError", () => {
+  it("has correct code, exit code, and hint", () => {
+    const err = new GameNotFoundError(5, 3)
+    expect(err.code).toBe("GAME_NOT_FOUND")
+    expect(err.exitCode).toBe(4)
+    expect(err.message).toContain("Game 5 not found")
+    expect(err.message).toContain("3 games available")
+    expect(err.hint).toContain("1 and 3")
+  })
+
+  it("uses singular for 1 game", () => {
+    const err = new GameNotFoundError(2, 1)
+    expect(err.message).toContain("1 game available")
+  })
+})
+
+describe("NoGamesFoundError", () => {
+  it("has correct code, exit code, and hint", () => {
+    const err = new NoGamesFoundError()
+    expect(err.code).toBe("NO_GAMES_FOUND")
+    expect(err.exitCode).toBe(4)
+    expect(err.message).toContain("No games found")
+    expect(err.hint).toContain("Power.log")
   })
 })
 

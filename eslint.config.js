@@ -30,6 +30,7 @@ export default defineConfig([
         { type: "command", pattern: "src/commands/*", mode: "folder" },
         { type: "parser", pattern: "src/parser", mode: "folder" },
         { type: "sessions", pattern: "src/sessions", mode: "folder" },
+        { type: "formatter", pattern: "src/formatter", mode: "folder" },
         { type: "shared", pattern: "src/*", mode: "file" },
       ],
     },

@@ -2,7 +2,8 @@ import { parseGamesFromPowerLog } from "./parser"
 import fs from "node:fs"
 import path from "node:path"
 
-import type { GameInfo, SessionInfo } from "@/types"
+import { parseGames } from "@/parser/game-parser"
+import type { Game, GameInfo, SessionInfo } from "@/types"
 
 const SESSION_DIR_PATTERN =
   /^Hearthstone_(\d{4})_(\d{2})_(\d{2})_(\d{2})_(\d{2})_(\d{2})$/
@@ -51,4 +52,11 @@ export function discoverSessions(logsDir: string): SessionInfo[] {
 
   sessions.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
   return sessions
+}
+
+export function loadSessionGames(session: SessionInfo): Game[] {
+  const powerLogPath = path.join(session.path, "Power.log")
+  if (!fs.existsSync(powerLogPath)) return []
+  const content = fs.readFileSync(powerLogPath, "utf-8")
+  return parseGames(content)
 }

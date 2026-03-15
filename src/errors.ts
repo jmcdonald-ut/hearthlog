@@ -5,6 +5,9 @@ export type ErrorCode =
   | "NOT_INITIALIZED"
   | "LOGS_NOT_FOUND"
   | "VALIDATION_ERROR"
+  | "SESSION_NOT_FOUND"
+  | "GAME_NOT_FOUND"
+  | "NO_GAMES_FOUND"
 
 export abstract class AppError extends Error {
   abstract readonly code: ErrorCode
@@ -57,6 +60,42 @@ export class ValidationError extends AppError {
 
   constructor(message: string) {
     super(message)
+  }
+}
+
+export class SessionNotFoundError extends AppError {
+  readonly code = "SESSION_NOT_FOUND" as const
+  readonly exitCode = 4
+
+  constructor(name: string) {
+    super(
+      `Session not found: ${name}`,
+      "Use `hearthlog sessions` to see available sessions.",
+    )
+  }
+}
+
+export class GameNotFoundError extends AppError {
+  readonly code = "GAME_NOT_FOUND" as const
+  readonly exitCode = 4
+
+  constructor(n: number, total: number) {
+    super(
+      `Game ${n} not found (${total} game${total !== 1 ? "s" : ""} available)`,
+      `Use --game with a number between 1 and ${total}`,
+    )
+  }
+}
+
+export class NoGamesFoundError extends AppError {
+  readonly code = "NO_GAMES_FOUND" as const
+  readonly exitCode = 4
+
+  constructor() {
+    super(
+      "No games found in selected sessions.",
+      "Make sure the sessions contain Power.log files with game data.",
+    )
   }
 }
 

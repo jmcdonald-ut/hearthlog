@@ -36,7 +36,7 @@ src/
     init/command.ts               # Create config file
     sessions/command.ts           # List sessions
     tail/command.ts               # Stub (Phase 4)
-    transform/command.ts          # Stub (Phase 2)
+    transform/command.ts          # Transform logs to text/JSON (--session, --game, --all)
     assess/command.ts             # Stub (Phase 3)
   parser/
     types.ts                      # Internal types (LogLine, BlockNode, ParsedEntityRef)
@@ -45,8 +45,11 @@ src/
     entity-tracker.ts             # Mutable entity state machine
     event-extractor.ts            # Block tree + entity state → GameEvent[]
     game-parser.ts                # Orchestrator: split games, run pipeline
+  formatter/
+    text.ts                       # Game -> human-readable text
+    json.ts                       # Game -> clean JSON (strips entities/localPlayer)
   sessions/
-    discovery.ts                  # Session directory scanning
+    discovery.ts                  # Session directory scanning + loadSessionGames()
     parser.ts                     # Power.log game boundary extraction (lightweight)
 ```
 
@@ -55,8 +58,8 @@ src/
 ```bash
 hearthlog init --battletag <tag> [--logs-dir <path>]
 hearthlog sessions [--format json]
+hearthlog transform [--session <name>] [--game <n>] [--all] [--format json]
 hearthlog tail          # not yet implemented
-hearthlog transform     # not yet implemented
 hearthlog assess        # not yet implemented
 ```
 
