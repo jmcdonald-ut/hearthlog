@@ -1,4 +1,3 @@
-import type { ParseResult } from "./block-parser"
 import type { EntityTracker } from "./entity-tracker"
 import type { BlockChild, BlockNode } from "./types"
 
@@ -8,7 +7,6 @@ import type {
   CardPlayedEvent,
   EntityDiedEvent,
   EntityRef,
-  GameEndEvent,
   GameEvent,
   GameStartEvent,
   HeroPowerUsedEvent,
@@ -23,81 +21,9 @@ export interface GameMetadata {
   player2Name: string
 }
 
-export function extractEvents(
-  parseResult: ParseResult,
-  tracker: EntityTracker,
-  metadata: GameMetadata,
-): GameEvent[] {
-  const events: GameEvent[] = []
-  let currentTurn = 0
-  let localPlayerId: number | null = null
-  let gameStartEmitted = false
-  const concededEntities = new Set<number>()
+export { extractEvents } from "./event-processor"
 
-  // Process root children and blocks for state changes
-  const allChildren = parseResult.rootChildren
-
-  for (const child of allChildren) {
-    if (child.kind === "tag_change") {
-      // Turn tracking
-      if (child.tag === "TURN") {
-        const entityId = tracker.resolveRef(child.entity)
-        const gameEntityId = tracker.findByTag("CARDTYPE", "GAME")
-        if (entityId !== null && entityId === gameEntityId) {
-          currentTurn = parseInt(child.value, 10)
-        }
-      }
-
-      // Emit GameStart when we hit STEP=MAIN_READY (after FIRST_PLAYER is set)
-      if (child.tag === "STEP" && child.value === "MAIN_READY") {
-        if (!gameStartEmitted) {
-          const gameStart = buildGameStartEvent(tracker, metadata)
-          if (gameStart) events.push(gameStart)
-          gameStartEmitted = true
-        }
-        const turnEvent = buildTurnStartEvent(
-          tracker,
-          currentTurn,
-          child.timestamp,
-        )
-        if (turnEvent) events.push(turnEvent)
-      }
-
-      // Game end: PLAYSTATE = WON/LOST/CONCEDED
-      if (child.tag === "PLAYSTATE") {
-        handlePlaystate(child, tracker, currentTurn, events, concededEntities)
-      }
-
-      // Apply tag change to entity tracker
-      applyTagChange(child, tracker)
-    } else if (child.kind === "block") {
-      processBlock(child.block, tracker, currentTurn, events)
-      // Check for sub-level tag changes we need to apply
-      applyBlockTagChanges(child.block, tracker)
-    } else if (child.kind === "full_entity") {
-      tracker.createEntity(child.id, child.cardId, "", child.tags)
-    } else if (child.kind === "show_entity") {
-      const entityId = tracker.resolveRef(child.entity)
-      if (entityId !== null) {
-        tracker.revealEntity(entityId, child.cardId, child.tags)
-
-        // Local player detection: during initial deal, SHOW_ENTITY reveals
-        // are for the local player's cards
-        if (localPlayerId === null) {
-          const controller = child.tags["CONTROLLER"]
-          const zone = child.tags["ZONE"]
-          if (controller && zone === "HAND" && child.cardId) {
-            localPlayerId = parseInt(controller, 10)
-          }
-        }
-      }
-    }
-  }
-
-  return events
-}
-
-function buildGameStartEvent(
+export function buildGameStartEvent(
   tracker: EntityTracker,
   metadata: GameMetadata,
 ): GameStartEvent | null {
@@ -152,7 +78,7 @@ function buildGameStartEvent(
   }
 }
 
-function findHeroPower(
+export function findHeroPower(
   tracker: EntityTracker,
   controller: number,
 ): number | null {
@@ -168,7 +94,7 @@ function findHeroPower(
   return null
 }
 
-function buildTurnStartEvent(
+export function buildTurnStartEvent(
   tracker: EntityTracker,
   turnNumber: number,
   timestamp: string,
@@ -193,7 +119,7 @@ function buildTurnStartEvent(
   }
 }
 
-function processBlock(
+export function processBlock(
   block: BlockNode,
   tracker: EntityTracker,
   turn: number,
@@ -363,7 +289,7 @@ function handleTriggerBlock(
   turn: number,
   events: GameEvent[],
 ): void {
-  // Card draws: look for SHOW_ENTITY or zone transitions DECK→HAND
+  // Card draws: look for SHOW_ENTITY or zone transitions DECK->HAND
   for (const child of block.children) {
     if (child.kind === "show_entity") {
       const entityId = tracker.resolveRef(child.entity)
@@ -422,46 +348,7 @@ function handleTriggerBlock(
   }
 }
 
-function handlePlaystate(
-  child: BlockChild,
-  tracker: EntityTracker,
-  turn: number,
-  events: GameEvent[],
-  concededEntities: Set<number>,
-): void {
-  if (child.kind !== "tag_change") return
-
-  if (child.value === "CONCEDED") {
-    const entityId = tracker.resolveRef(child.entity)
-    if (entityId !== null) {
-      concededEntities.add(entityId)
-    }
-  } else if (child.value === "WON") {
-    const winnerId = tracker.resolveRef(child.entity)
-    if (winnerId === null) return
-
-    // Find the loser
-    const p1Id = tracker.getPlayerEntityId(1)
-    const p2Id = tracker.getPlayerEntityId(2)
-    const loserId = winnerId === p1Id ? p2Id : p1Id
-    if (loserId === null) return
-
-    // Check if already emitted a game_end
-    if (events.some((e) => e.type === "game_end")) return
-
-    const event: GameEndEvent = {
-      type: "game_end",
-      timestamp: child.timestamp,
-      turn,
-      winner: tracker.snapshotRef(winnerId),
-      loser: tracker.snapshotRef(loserId),
-      conceded: concededEntities.has(loserId),
-    }
-    events.push(event)
-  }
-}
-
-function resolveTarget(
+export function resolveTarget(
   block: BlockNode,
   tracker: EntityTracker,
 ): EntityRef | null {
@@ -471,7 +358,10 @@ function resolveTarget(
   return tracker.snapshotRef(targetId)
 }
 
-function applyTagChange(child: BlockChild, tracker: EntityTracker): void {
+export function applyTagChange(
+  child: BlockChild,
+  tracker: EntityTracker,
+): void {
   if (child.kind !== "tag_change") return
   const entityId = tracker.resolveRef(child.entity)
   if (entityId !== null) {
@@ -479,7 +369,10 @@ function applyTagChange(child: BlockChild, tracker: EntityTracker): void {
   }
 }
 
-function applyBlockTagChanges(block: BlockNode, tracker: EntityTracker): void {
+export function applyBlockTagChanges(
+  block: BlockNode,
+  tracker: EntityTracker,
+): void {
   for (const child of block.children) {
     if (child.kind === "tag_change") {
       applyTagChange(child, tracker)

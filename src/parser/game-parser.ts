@@ -1,7 +1,7 @@
 import { parseBlocks } from "./block-parser"
 import { EntityTracker } from "./entity-tracker"
-import { extractEvents } from "./event-extractor"
 import type { GameMetadata } from "./event-extractor"
+import { extractEvents } from "./event-processor"
 import { tokenizeLines } from "./tokenizer"
 
 import type { Game, GameEvent, GameResult, Turn } from "@/types"

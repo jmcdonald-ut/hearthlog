@@ -29,7 +29,7 @@ export function formatFormatType(ft: string): string {
   return map[ft] ?? ft
 }
 
-function formatEvent(event: GameEvent): string | null {
+export function formatEvent(event: GameEvent): string | null {
   switch (event.type) {
     case "game_start":
     case "turn_start":
@@ -65,7 +65,7 @@ function formatEvent(event: GameEvent): string | null {
   }
 }
 
-function formatTurn(turn: Turn): string {
+export function formatTurn(turn: Turn): string {
   const player = formatEntityName(turn.activePlayer)
   const header = `--- Turn ${turn.turnNumber} (${player}) [${turn.mana} mana] ---`
 
