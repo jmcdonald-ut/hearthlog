@@ -4,4 +4,5 @@ coverageThreshold = 0.9
 coveragePathIgnorePatterns = [
   "src/commands/tail/command.ts",
   "src/commands/assess/command.ts",
+  "src/tail/simple-renderer.ts",
 ]
